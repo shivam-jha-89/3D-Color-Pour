@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Color Pour - Sorting Puzzle Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-secondary: rgba(255, 255, 255, 0.95);
+            --text-primary: #1a1a1a;
+            --text-secondary: #65676b;
+            --accent: #4267B2;
+            --bottle-glass: rgba(255, 255, 255, 0.3);
+            --bottle-border: rgba(255, 255, 255, 0.5);
+            --shadow: rgba(0, 0, 0, 0.3);
+            --success: #4CAF50;
+            --warning: #FF9800;
+            --error: #f44336;
+            --transition: all 0.3s ease;
+        }
+
+        body.dark-theme {
+            --bg-primary: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            --bg-secondary: rgba(45, 45, 45, 0.95);
+            --text-primary: #f0f0f0;
+            --text-secondary: #a0a0a0;
+            --accent: #5a7fdb;
+            --bottle-glass: rgba(45, 45, 45, 0.3);
+            --bottle-border: rgba(255, 255, 255, 0.3);
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        header {
+            background-color: var(--bg-secondary);
+            padding: 1rem;
+            box-shadow: 0 4px 20px var(--shadow);
+            transition: var(--transition);
+            animation: slideDown 0.5s ease-out;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%) rotateX(-90deg);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0) rotateX(0);
+                opacity: 1;
+            }
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: fadeIn 1s ease-out;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        .theme-toggle {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 2px solid var(--text-primary);
+            padding: 0.4rem;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .theme-toggle:hover {
+            opacity: 0.8;
+            transform: rotate(180deg) scale(1.1);
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .game-info {
+            margin-bottom: 2rem;
+            text-align: center;
+            animation: fadeIn 1s ease-out 0.2s both;
+            background: var(--bg-secondary);
+            padding: 1rem 2rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px var(--shadow);
+            backdrop-filter: blur(10px);
+        }
+
+        .level-info {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .moves-counter {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .game-3d-container {
+            transform-style: preserve-3d;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: rotateX(-5deg) rotateY(0deg) translateY(0);
+            }
+            50% {
+                transform: rotateX(-5deg) rotateY(5deg) translateY(-10px);
+            }
+        }
+
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background: var(--bg-secondary);
+            border-radius: 30px;
+            box-shadow: 0 20px 60px var(--shadow);
+            backdrop-filter: blur(10px);
+            transform-style: preserve-3d;
+            animation: fadeIn 1s ease-out 0.4s both;
+        }
+
+        .bottle-3d {
+            width: 100px;
+            height: 280px;
+            position: relative;
+            cursor: pointer;
+            transition: var(--transition);
+            transform-style: preserve-3d;
+            animation: bottleAppear 0.8s ease-out;
+        }
+
+        @keyframes bottleAppear {
+            from {
+                transform: rotateY(180deg) scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: rotateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .bottle-3d:hover {
+            transform: translateY(-10px) rotateY(10deg);
+        }
+
+        .bottle-3d.selected {
+            animation: bounce3D 1s infinite;
+        }
+
+        @keyframes bounce3D {
+            0%, 100% {
+                transform: translateY(0) rotateY(0deg) scale(1);
+            }
+            25% {
+                transform: translateY(-15px) rotateY(10deg) scale(1.05);
+            }
+            50% {
+                transform: translateY(-20px) rotateY(-10deg) scale(1.08);
+            }
+            75% {
+                transform: translateY(-15px) rotateY(5deg) scale(1.05);
+            }
+        }
+
+        .bottle-body {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 85%;
+            background: linear-gradient(135deg, var(--bottle-glass) 0%, rgba(255, 255, 255, 0.1) 100%);
+            border: 2px solid var(--bottle-border);
+            border-radius: 0 0 30px 30px;
+            overflow: hidden;
+            box-shadow: 
+                inset 0 0 20px rgba(255, 255, 255, 0.2),
+                0 10px 30px var(--shadow);
+            transform-style: preserve-3d;
+        }
+
+        .bottle-body::before {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 30%;
+            height: 40%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, transparent 100%);
+            border-radius: 50%;
+            filter: blur(10px);
+        }
+
+        .bottle-neck {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 45%;
+            height: 20%;
+            background: linear-gradient(135deg, var(--bottle-glass) 0%, rgba(255, 255, 255, 0.1) 100%);
+            border: 2px solid var(--bottle-border);
+            border-bottom: none;
+            border-radius: 15px 15px 0 0;
+            box-shadow: 
+                inset 0 0 10px rgba(255, 255, 255, 0.2),
+                0 -5px 15px var(--shadow);
+        }
+
+        .bottle-cap {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50%;
+            height: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            box-shadow: 0 3px 10px var(--shadow);
+        }
+
+        .color-layer-3d {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            transition: height 0.5s ease;
+            border-radius: 0 0 28px 28px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .color-layer-3d::before {
+            content: '';
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 30%;
+            height: 40%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0%, transparent 100%);
+            border-radius: 50%;
+            filter: blur(8px);
+        }
+
+        .pouring-container-3d {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            transform-style: preserve-3d;
+        }
+
+        .pouring-3d {
+            position: absolute;
+            width: 12px;
+            border-radius: 6px;
+            transform-origin: top center;
+            animation: pour3D 1.5s ease-out forwards;
+            z-index: 10;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        @keyframes pour3D {
+            0% {
+                height: 0;
+                opacity: 1;
+                transform: rotateZ(0deg);
+            }
+            30% {
+                height: 120px;
+                opacity: 1;
+                transform: rotateZ(5deg);
+            }
+            70% {
+                height: 180px;
+                opacity: 1;
+                transform: rotateZ(-5deg);
+            }
+            100% {
+                height: 180px;
+                opacity: 0;
+                transform: rotateZ(0deg);
+            }
+        }
+
+        .pouring-drops-3d {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: dropFall3D 1.5s ease-out forwards;
+            box-shadow: 0 0 5px currentColor;
+        }
+
+        @keyframes dropFall3D {
+            0% {
+                transform: translateY(0) translateZ(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(200px) translateZ(50px) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+        .success-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .success-modal.show {
+            display: flex;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            padding: 3rem;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 20px 60px var(--shadow);
+            animation: bounceIn3D 0.6s ease-out;
+            max-width: 90%;
+            transform-style: preserve-3d;
+        }
+
+        @keyframes bounceIn3D {
+            0% {
+                transform: scale(0.3) rotateY(180deg);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.1) rotateY(90deg);
+            }
+            70% {
+                transform: scale(0.9) rotateY(45deg);
+            }
+            100% {
+                transform: scale(1) rotateY(0deg);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            background: linear-gradient(45deg, #4CAF50, #8BC34A);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+            animation: pulse 1s infinite;
+        }
+
+        .modal-content p {
+            margin-bottom: 2rem;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        footer {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            text-align: center;
+            color: var(--text-secondary);
+            box-shadow: 0 -4px 20px var(--shadow);
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+        }
+
+        .instructions {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            max-width: 600px;
+            box-shadow: 0 10px 30px var(--shadow);
+            animation: fadeIn 1s ease-out 0.6s both;
+            backdrop-filter: blur(10px);
+        }
+
+        .instructions h3 {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .instructions ul {
+            list-style-position: inside;
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        .celebration-3d {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            transform-style: preserve-3d;
+        }
+
+        .confetti-3d {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            animation: confettiFall3D 4s linear forwards;
+            transform-style: preserve-3d;
+        }
+
+        @keyframes confettiFall3D {
+            0% {
+                transform: translateY(-100vh) translateZ(0) rotateX(0deg) rotateY(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) translateZ(200px) rotateX(720deg) rotateY(720deg);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .bottle-3d {
+                width: 70px;
+                height: 200px;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .controls {
+                flex-wrap: wrap;
+            }
+            
+            .game-container {
+                padding: 1rem;
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>
+                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="url(#gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <defs>
+                        <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                </svg>
+                3D Color Pour
+            </h1>
+            <div class="controls">
+                <button id="resetBtn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10"></polyline>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                    </svg>
+                    Reset
+                </button>
+                <button id="newGameBtn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <line x1="12" y1="8" x2="12" y2="16"></line>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                    New Game
+                </button>
+                <button id="themeToggle" class="theme-toggle">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="game-info">
+            <div class="level-info">Level <span id="levelNum">1</span></div>
+            <div class="moves-counter">Moves: <span id="movesCount">0</span></div>
+        </div>
+
+        <div class="game-3d-container">
+            <div class="game-container" id="gameContainer">
+                <!-- 3D Bottles will be generated here -->
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>How to Play</h3>
+            <ul>
+                <li>Click on a bottle to select it (it will bounce in 3D)</li>
+                <li>Click on another bottle to pour the selected color</li>
+                <li>You can only pour the same color on top of matching colors</li>
+                <li>Empty bottles can receive any color</li>
+                <li>Sort all colors into individual bottles to win!</li>
+            </ul>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 3D Color Pour Game. Experience the magic of colors in 3D!</p>
+    </footer>
+
+    <div class="success-modal" id="successModal">
+        <div class="modal-content">
+            <h2>🎉 Level Complete!</h2>
+            <p>You completed the level in <span id="finalMoves">0</span> moves!</p>
+            <div class="modal-buttons">
+                <button id="nextLevelBtn">Next Level</button>
+                <button id="replayBtn">Replay Level</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="celebration-3d" id="celebration"></div>
+
+    <script>
+        class ColorPour3DGame {
+            constructor() {
+                this.colors = [
+                    '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', 
+                    '#98D8C8', '#FFD93D', '#6C5CE7', '#A8E6CF',
+                    '#FD79A8', '#FDCB6E', '#6C5CE7', '#00B894'
+                ];
+                this.bottles = [];
+                this.selectedBottle = null;
+                this.moves = 0;
+                this.level = 1;
+                this.bottleCount = 6;
+                this.layersPerBottle = 4;
+                this.emptyBottles = 2;
+                
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadTheme();
+                this.startNewGame();
+            }
+
+            setupEventListeners() {
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetLevel());
+                document.getElementById('newGameBtn').addEventListener('click', () => this.startNewGame());
+                document.getElementById('themeToggle').addEventListener('click', () => this.toggleTheme());
+                document.getElementById('nextLevelBtn').addEventListener('click', () => this.nextLevel());
+                document.getElementById('replayBtn').addEventListener('click', () => this.replayLevel());
+            }
+
+            startNewGame() {
+                this.level = 1;
+                this.moves = 0;
+                this.updateMovesDisplay();
+                this.updateLevelDisplay();
+                this.generateLevel();
+            }
+
+            generateLevel() {
+                this.bottles = [];
+                const totalBottles = this.bottleCount + Math.floor(this.level / 3);
+                const colorsToUse = this.colors.slice(0, Math.min(4 + Math.floor(this.level / 2), this.colors.length));
+                
+                // Create color layers
+                const allLayers = [];
+                colorsToUse.forEach(color => {
+                    for (let i = 0; i < this.layersPerBottle; i++) {
+                        allLayers.push(color);
+                    }
+                });
+                
+                // Shuffle layers
+                for (let i = allLayers.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [allLayers[i], allLayers[j]] = [allLayers[j], allLayers[i]];
+                }
+                
+                // Distribute layers to bottles
+                for (let i = 0; i < totalBottles - this.emptyBottles; i++) {
+                    const layersInBottle = [];
+                    const layersCount = Math.min(
+                        Math.floor(Math.random() * 2) + 3,
+                        allLayers.length
+                    );
+                    
+                    for (let j = 0; j < layersCount && allLayers.length > 0; j++) {
+                        layersInBottle.push(allLayers.pop());
+                    }
+                    
+                    this.bottles.push(layersInBottle);
+                }
+                
+                // Add empty bottles
+                for (let i = 0; i < this.emptyBottles; i++) {
+                    this.bottles.push([]);
+                }
+                
+                this.renderGame();
+            }
+
+            renderGame() {
+                const container = document.getElementById('gameContainer');
+                container.innerHTML = '';
+                
+                this.bottles.forEach((bottle, index) => {
+                    const bottleEl = this.create3DBottleElement(bottle, index);
+                    container.appendChild(bottleEl);
+                });
+            }
+
+            create3DBottleElement(bottle, index) {
+                const bottleEl = document.createElement('div');
+                bottleEl.className = 'bottle-3d';
+                bottleEl.dataset.index = index;
+                bottleEl.style.animationDelay = `${index * 0.15}s`;
+                
+                const bottleCap = document.createElement('div');
+                bottleCap.className = 'bottle-cap';
+                
+                const bottleNeck = document.createElement('div');
+                bottleNeck.className = 'bottle-neck';
+                
+                const bottleBody = document.createElement('div');
+                bottleBody.className = 'bottle-body';
+                
+                const pouringContainer = document.createElement('div');
+                pouringContainer.className = 'pouring-container-3d';
+                
+                bottle.forEach((color, colorIndex) => {
+                    const colorLayer = document.createElement('div');
+                    colorLayer.className = 'color-layer-3d';
+                    colorLayer.style.backgroundColor = color;
+                    colorLayer.style.height = `${100 / this.layersPerBottle}%`;
+                    colorLayer.style.bottom = `${colorIndex * (100 / this.layersPerBottle)}%`;
+                    bottleBody.appendChild(colorLayer);
+                });
+                
+                bottleEl.appendChild(bottleCap);
+                bottleEl.appendChild(bottleNeck);
+                bottleEl.appendChild(bottleBody);
+                bottleEl.appendChild(pouringContainer);
+                
+                bottleEl.addEventListener('click', () => this.handleBottleClick(index));
+                
+                return bottleEl;
+            }
+
+            handleBottleClick(index) {
+                if (this.selectedBottle === null) {
+                    // Select source bottle if it's not empty
+                    if (this.bottles[index].length > 0) {
+                        this.selectedBottle = index;
+                        document.querySelectorAll('.bottle-3d')[index].classList.add('selected');
+                    }
+                } else {
+                    // Try to pour to target bottle
+                    if (index !== this.selectedBottle) {
+                        if (this.canPour(this.selectedBottle, index)) {
+                            this.pour(this.selectedBottle, index);
+                            this.moves++;
+                            this.updateMovesDisplay();
+                            
+                            if (this.checkWin()) {
+                                setTimeout(() => this.showSuccessModal(), 500);
+                            }
+                        }
+                    }
+                    
+                    // Deselect
+                    document.querySelectorAll('.bottle-3d')[this.selectedBottle].classList.remove('selected');
+                    this.selectedBottle = null;
+                }
+            }
+
+            canPour(fromIndex, toIndex) {
+                const fromBottle = this.bottles[fromIndex];
+                const toBottle = this.bottles[toIndex];
+                
+                if (fromBottle.length === 0) return false;
+                if (toBottle.length === 0) return true;
+                if (toBottle.length >= this.layersPerBottle) return false;
+                
+                const fromColor = fromBottle[fromBottle.length - 1];
+                const toColor = toBottle[toBottle.length - 1];
+                
+                return fromColor === toColor;
+            }
+
+            pour(fromIndex, toIndex) {
+                const fromBottle = this.bottles[fromIndex];
+                const toBottle = this.bottles[toIndex];
+                
+                // Create 3D pouring animation
+                const fromBottleEl = document.querySelectorAll('.bottle-3d')[fromIndex];
+                const toBottleEl = document.querySelectorAll('.bottle-3d')[toIndex];
+                const pouringContainer = fromBottleEl.querySelector('.pouring-container-3d');
+                
+                // Create multiple 3D pouring streams
+                const streamCount = 4;
+                for (let i = 0; i < streamCount; i++) {
+                    setTimeout(() => {
+                        const pourEl = document.createElement('div');
+                        pourEl.className = 'pouring-3d';
+                        pourEl.style.backgroundColor = fromBottle[fromBottle.length - 1];
+                        
+                        // Position the 3D pour element
+                        const fromRect = fromBottleEl.getBoundingClientRect();
+                        const toRect = toBottleEl.getBoundingClientRect();
+                        
+                        const angle = Math.atan2(toRect.left - fromRect.left, toRect.top - fromRect.top);
+                        const distance = Math.sqrt(Math.pow(toRect.left - fromRect.left, 2) + Math.pow(toRect.top - fromRect.top, 2));
+                        
+                        pourEl.style.left = `${fromRect.width / 2 - 6 + (Math.random() - 0.5) * 15}px`;
+                        pourEl.style.top = `${fromRect.height * 0.2}px`;
+                        pourEl.style.height = `${distance}px`;
+                        pourEl.style.transform = `rotate(${angle - Math.PI/2}rad) translateZ(${Math.random() * 20}px)`;
+                        
+                        pouringContainer.appendChild(pourEl);
+                        
+                        // Create 3D drops
+                        for (let j = 0; j < 6; j++) {
+                            setTimeout(() => {
+                                const drop = document.createElement('div');
+                                drop.className = 'pouring-drops-3d';
+                                drop.style.backgroundColor = fromBottle[fromBottle.length - 1];
+                                drop.style.left = `${fromRect.width / 2 - 4 + (Math.random() - 0.5) * 25}px`;
+                                drop.style.top = `${fromRect.height * 0.2 + j * 25}px`;
+                                drop.style.transform = `translateZ(${Math.random() * 30}px)`;
+                                pouringContainer.appendChild(drop);
+                                
+                                setTimeout(() => drop.remove(), 1500);
+                            }, j * 80);
+                        }
+                        
+                        setTimeout(() => pourEl.remove(), 1500);
+                    }, i * 120);
+                }
+                
+                // Perform the actual pour
+                let pouredCount = 0;
+                const pourColor = fromBottle[fromBottle.length - 1];
+                
+                while (fromBottle.length > 0 && 
+                       fromBottle[fromBottle.length - 1] === pourColor && 
+                       toBottle.length < this.layersPerBottle) {
+                    toBottle.push(fromBottle.pop());
+                    pouredCount++;
+                }
+                
+                // Update display after animation
+                setTimeout(() => {
+                    this.renderGame();
+                }, 1000);
+            }
+
+            checkWin() {
+                return this.bottles.every(bottle => {
+                    if (bottle.length === 0) return true;
+                    if (bottle.length !== this.layersPerBottle) return false;
+                    
+                    const firstColor = bottle[0];
+                    return bottle.every(color => color === firstColor);
+                });
+            }
+
+            showSuccessModal() {
+                document.getElementById('finalMoves').textContent = this.moves;
+                document.getElementById('successModal').classList.add('show');
+                this.create3DConfetti();
+            }
+
+            hideSuccessModal() {
+                document.getElementById('successModal').classList.remove('show');
+            }
+
+            create3DConfetti() {
+                const celebration = document.getElementById('celebration');
+                celebration.innerHTML = '';
+                
+                const colors = this.colors;
+                
+                for (let i = 0; i < 150; i++) {
+                    setTimeout(() => {
+                        const confetti = document.createElement('div');
+                        confetti.className = 'confetti-3d';
+                        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                        confetti.style.left = `${Math.random() * 100}%`;
+                        confetti.style.animationDelay = `${Math.random() * 0.5}s`;
+                        confetti.style.animationDuration = `${3 + Math.random() * 3}s`;
+                        confetti.style.transform = `translateZ(${Math.random() * 100}px)`;
+                        celebration.appendChild(confetti);
+                        
+                        setTimeout(() => confetti.remove(), 6000);
+                    }, i * 15);
+                }
+            }
+
+            nextLevel() {
+                this.level++;
+                this.moves = 0;
+                this.updateLevelDisplay();
+                this.updateMovesDisplay();
+                this.hideSuccessModal();
+                this.generateLevel();
+            }
+
+            replayLevel() {
+                this.moves = 0;
+                this.updateMovesDisplay();
+                this.hideSuccessModal();
+                this.generateLevel();
+            }
+
+            resetLevel() {
+                this.moves = 0;
+                this.updateMovesDisplay();
+                this.generateLevel();
+            }
+
+            updateMovesDisplay() {
+                document.getElementById('movesCount').textContent = this.moves;
+            }
+
+            updateLevelDisplay() {
+                document.getElementById('levelNum').textContent = this.level;
+            }
+
+            toggleTheme() {
+                document.body.classList.toggle('dark-theme');
+                localStorage.setItem('theme', document.body.classList.contains('dark-theme') ? 'dark' : 'light');
+            }
+
+            loadTheme() {
+                const savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'dark') {
+                    document.body.classList.add('dark-theme');
+                }
+            }
+        }
+
+        // Initialize the 3D game when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new ColorPour3DGame();
+        });
+    </script>
+</body>
+</html>
